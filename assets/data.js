@@ -1443,3 +1443,64 @@ Argox|CP-2140|CP|thermal|mono|print|2013|office
 Argox|X-1000VL|X|thermal|mono|print|2014|office
 Argox|A-2240|A|thermal|mono|print|2020|office
 `;
+
+window.DRIVER_RULES = {
+  "hp": {
+    "LaserJet P1007": "https://support.hp.com/cn-zh/drivers/hp-laserjet-p1007-printer/3435678",
+    "LaserJet 1020": "https://support.hp.com/cn-zh/drivers/hp-laserjet-1020-printer-series/439423",
+    "LaserJet P1102": "https://support.hp.com/cn-zh/drivers/hp-laserjet-pro-p1102-printer-series/4110394",
+    "LaserJet P1102w": "https://support.hp.com/cn-zh/drivers/hp-laserjet-pro-p1102-printer-series/4110394",
+    "LaserJet P1108": "https://support.hp.com/cn-zh/drivers/hp-laserjet-pro-p1106-p1108-printer-series/model/5099195",
+    "OfficeJet Pro 9130b": "https://support.hp.com/cn-zh/drivers/hp-officejet-pro-9130-all-in-one-series/2101272884",
+    "OfficeJet Pro 9130e": "https://support.hp.com/cn-zh/drivers/hp-officejet-pro-9130-all-in-one-series/2101272884"
+  },
+  "urls": {
+    "Brother": "https://support.brother.com/g/b/downloadtop.aspx?c=us&lang=en&prod={code}_us",
+    "HP": "https://support.hp.com/cn-zh/drivers/printers?q={model}",
+    "Canon": "https://www.usa.canon.com/support/search?query={model}",
+    "Epson": "https://epson.com/support",
+    "Lexmark": "https://www.lexmark.com/en_us/support.html?q={model}",
+    "Xerox": "https://www.support.xerox.com/en-us/product/{slug}/downloads",
+    "Ricoh": "https://www.ricoh-usa.com/Support-Downloads?q={model}",
+    "Kyocera": "https://kyocera.info/",
+    "Konica Minolta": "https://www.konicaminoltaus.com/us/support?q={model}",
+    "Sharp": "https://business.sharpusa.com/Search-Results?search={model}",
+    "OKI": "https://www.oki.com/cn/printing/support/drivers-and-utilities/",
+    "Samsung": "https://www.samsung.com/us/support/?q={model}",
+    "Dell": "https://www.dell.com/support/search/en-us#q={model}",
+    "Lenovo": "https://newsupport.lenovo.com.cn/driveList.html?fromsource=driveList&selname={model}",
+    "Pantum": "https://global.pantum.com/support/download/driver/",
+    "Fujifilm": "https://www.bing.com/search?q=富士施乐 {model} 驱动下载",
+    "Toshiba": "https://www.toshiba-tec.com.cn/Service/driver-download.aspx",
+    "Zebra": "https://www.zebra.com/us/en/support-downloads.html?q={model}",
+    "TSC": "https://www.tscprinters.com/EN/Support/Driver-Download",
+    "Gprinter": "https://www.gprinter.net/qudong/",
+    "Deli": "https://www.bing.com/search?q=得力 {model} 驱动下载",
+    "Star": "https://www.starmicronics.com/support?q={model}",
+    "Dascom": "https://www.bing.com/search?q=得实 {model} 驱动下载",
+    "Jolimark": "https://www.bing.com/search?q=映美 {model} 驱动下载",
+    "SNBC": "https://www.bing.com/search?q=新北洋 {model} 驱动下载",
+    "HPRT": "https://www.bing.com/search?q=汉印 {model} 驱动下载",
+    "Xprinter": "https://www.bing.com/search?q=芯烨 {model} 驱动下载",
+    "Argox": "https://www.bing.com/search?q=立象 {model} 驱动下载"
+  },
+  "aliases": {
+    "HP LaserJet 1020": [
+      "HP 1020"
+    ],
+    "HP LaserJet M404dn": [
+      "HP LaserJet Pro M404dn"
+    ]
+  },
+  "extensions": [
+    "exe",
+    "zip",
+    "rar",
+    "7z",
+    "msi",
+    "cab",
+    "dmg",
+    "pkg",
+    "bin"
+  ]
+};

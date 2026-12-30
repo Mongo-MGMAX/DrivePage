@@ -616,3 +616,18 @@ button{ font:inherit; color:inherit; }
   .logo-text em{ display:none; }
   .drawer{ width:100vw; }
 }
+
+#guide{margin:auto;width:min(560px,94vw);padding:26px;max-height:85vh;border:1px solid var(--line);border-radius:18px;color:var(--ink);background:var(--surface)}
+#guide::backdrop{background:rgba(15,20,30,.46)}
+#guide form{float:right}
+#guide h2{font-size:21px}
+#guide h3{font-size:16px;margin:22px 0 6px}
+#guide p,.file-path{line-height:1.75;color:var(--ink-2);font-size:14px}
+.file-path{overflow-wrap:anywhere;font-size:13px}
+.lib-item .li-s{font-size:13px;color:var(--ink-2)}
+@media(max-width:600px){.logo-text em,#btnReload{display:none}.topbar-actions{gap:3px}.topbar-actions .btn{padding-inline:6px}}
+
+#deviceAdvice{margin-top:18px;padding:14px;border-radius:12px;background:var(--bg-soft);clear:both}
+.card-foot{flex-wrap:wrap;gap:5px}
+.card-foot .setup-help{padding:5px 3px;font-size:13px;min-height:32px}
+.card-foot .dl{padding-inline:8px;white-space:nowrap}

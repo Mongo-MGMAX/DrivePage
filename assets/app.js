@@ -36,65 +36,23 @@ const BRANDS = {
   Argox:    { c:'#F7941D', alias:['立象','argox'],          cn:'https://www.argox.com/',                                       intl:'https://www.argox.com/' }
 };
 
-/* HP 型号 → 精确驱动页映射（product ID 每个型号唯一、不可推导，需人工维护） */
-const HP_ID_MAP = {
-  'LaserJet P1007':  'https://support.hp.com/cn-zh/drivers/hp-laserjet-p1007-printer/3435678',
-  'LaserJet 1020':   'https://support.hp.com/cn-zh/drivers/hp-laserjet-1020-printer-series/439423',
-  'LaserJet P1102':  'https://support.hp.com/cn-zh/drivers/hp-laserjet-pro-p1102-printer-series/4110394',
-  'LaserJet P1102w': 'https://support.hp.com/cn-zh/drivers/hp-laserjet-pro-p1102-printer-series/4110394',
-  'LaserJet P1108':  'https://support.hp.com/cn-zh/drivers/hp-laserjet-pro-p1106-p1108-printer-series/model/5099195',
-  'OfficeJet Pro 9130b':  'https://support.hp.com/cn-zh/drivers/hp-officejet-pro-9130-all-in-one-series/2101272884',
-  'OfficeJet Pro 9130e':  'https://support.hp.com/cn-zh/drivers/hp-officejet-pro-9130-all-in-one-series/2101272884',
-};
-
-/* 判断某型号是否「精确直达」（URL 可猜或已录入映射），用于卡片徽章标记 */
+const rules = window.DRIVER_RULES;
 function isExact(m) {
-  if (m.brand === 'Brother' || m.brand === 'Lenovo') return true;
-  if (m.brand === 'Xerox') return true;
-  if (m.brand === 'HP' && HP_ID_MAP[m.model]) return true;          // HP 已录入映射的型号
-  return false;
-}
-
-/* 按品牌 + 型号生成「型号级」驱动页深链（不是官网首页） */
-function bingSearch(brandCn, model) {
-  return 'https://www.bing.com/search?q=' + encodeURIComponent(brandCn + ' ' + model + ' 驱动下载');
+  return ['Brother','Xerox'].includes(m.brand) || (m.brand==='HP' && !!rules.hp[m.model]);
 }
 function modelUrl(m) {
-  const q = encodeURIComponent(m.model);
-  const code = norm(m.model).toLowerCase();
-  switch (m.brand) {
-    case 'Brother':     // 兄弟：稳定可猜的型号下载页
-      return `https://support.brother.com/g/b/downloadtop.aspx?c=us&lang=en&prod=${code}_us`;
-    case 'HP':          return HP_ID_MAP[m.model] || `https://support.hp.com/cn-zh/drivers/printers?q=${q}`;
-    case 'Canon':       return `https://www.usa.canon.com/support/search?query=${q}`;
-    case 'Epson':       return `https://epson.com/support`;
-    case 'Lexmark':     return `https://www.lexmark.com/en_us/support.html?q=${q}`;
-    case 'Xerox':       // 施乐：slug 可猜（型号小写、空格转连字符）
-      return `https://www.support.xerox.com/en-us/product/${m.model.toLowerCase().replace(/\s+/g, '-')}/downloads`;
-    case 'Ricoh':       return `https://www.ricoh-usa.com/Support-Downloads?q=${q}`;
-    case 'Kyocera':     return `https://kyocera.info/`;
-    case 'Konica Minolta': return `https://www.konicaminoltaus.com/us/support?q=${q}`;
-    case 'Sharp':       return `https://business.sharpusa.com/Search-Results?search=${q}`;
-    case 'OKI':         return `https://www.oki.com/cn/printing/support/drivers-and-utilities/`;
-    case 'Samsung':     return `https://www.samsung.com/us/support/?q=${q}`;
-    case 'Dell':        return `https://www.dell.com/support/search/en-us#q=${q}`;
-    case 'Lenovo':      return `https://newsupport.lenovo.com.cn/driveList.html?fromsource=driveList&selname=${q}`;
-    case 'Pantum':      return `https://global.pantum.com/support/download/driver/`;
-    case 'Fujifilm':    return bingSearch('富士施乐', m.model);
-    case 'Toshiba':     return `https://www.toshiba-tec.com.cn/Service/driver-download.aspx`;
-    case 'Zebra':       return `https://www.zebra.com/us/en/support-downloads.html?q=${q}`;
-    case 'TSC':         return `https://www.tscprinters.com/EN/Support/Driver-Download`;
-    case 'Gprinter':    return `https://www.gprinter.net/qudong/`;
-    case 'Deli':        return bingSearch('得力', m.model + ' 驱动下载');
-    case 'Star':        return `https://www.starmicronics.com/support?q=${q}`;
-    case 'Dascom':      return bingSearch('得实', m.model);
-    case 'Jolimark':    return bingSearch('映美', m.model);
-    case 'SNBC':        return bingSearch('新北洋', m.model);
-    case 'HPRT':        return bingSearch('汉印', m.model);
-    case 'Xprinter':    return bingSearch('芯烨', m.model);
-    case 'Argox':       return bingSearch('立象', m.model);
-    default:            return (BRANDS[m.brand] ? BRANDS[m.brand].cn : bingSearch(m.brand, m.model));
-  }
+  if (m.brand==='HP' && rules.hp[m.model]) return rules.hp[m.model];
+  const tpl = rules.urls[m.brand];
+  const bing='https://www.bing.com/search?q=';
+  if (!tpl) return bing+encodeURIComponent(m.brand+' '+m.model+' 驱动下载');
+  if (tpl.startsWith(bing)) return bing+encodeURIComponent(tpl.slice(bing.length).replace('{model}',m.model));
+  return tpl.replace('{model}',encodeURIComponent(m.model)).replace('{code}',norm(m.model))
+    .replace('{slug}',m.model.toLowerCase().replace(/\s+/g,'-'));
+}
+function destination(m) {
+  if (isExact(m)) return '型号页';
+  if (modelUrl(m).startsWith('https://www.bing.com/')) return '必应搜索';
+  return rules.urls[m.brand].includes('{model}') ? '站内搜索' : '品牌支持';
 }
 
 const TYPE_LABEL  = { laser:'激光', inkjet:'喷墨', dotmatrix:'针式', thermal:'热敏/标签', wideformat:'大幅面', solidink:'固体墨' };
@@ -169,7 +127,7 @@ function ingestStatic() {
   if (!Array.isArray(arr) || !arr.length) return;
   LIB.files = arr.map(x => ({
     name: x.file || x.name, rel: x.rel || x.file, size: x.size || 0,
-    href: 'drivers/' + encodeURI(x.rel || x.file)
+    sourceTag: 'static', href: 'drivers/' + (x.rel || x.file).split('/').map(encodeURIComponent).join('/')
   }));
   LIB.source = '索引文件';
   matchLibrary();
@@ -178,29 +136,54 @@ function ingestRuntime(fileList) {
   const arr = Array.from(fileList || []);
   if (!arr.length) return;
   const keep = LIB.files.filter(f => f.sourceTag === 'static');
-  LIB.files = keep.concat(arr.map(f => ({
+  LIB.files = keep.concat(arr.filter(f =>
+    f.name.includes('.') && rules.extensions.includes(f.name.split('.').pop().toLowerCase())
+  ).map(f => ({
     name: f.name, size: f.size, file: f, sourceTag: 'runtime',
     href: (f.webkitRelativePath || f.name)
   })));
   LIB.source = '本次导入';
   matchLibrary();
 }
-function matchLibrary() {
-  LIB.byModel = new Map();
-  LIB.matched = 0;
-  const cands = MODELS.map(m => ({ m, k: norm(m.brand + m.model) }))
-    .concat(MODELS.map(m => ({ m, k: norm(m.model) })));
-  LIB.files.forEach(f => {
-    const n = norm(f.name.replace(/\.(exe|zip|rar|7z|msi|cab|dmg|pkg)$/i, ''));
-    let best = null;
-    cands.forEach(c => {
-      if (c.k.length > 2 && n.includes(c.k) && (!best || c.k.length > best.k.length)) best = c;
-    });
-    if (best) {
-      if (!LIB.byModel.has(best.m.id)) { LIB.byModel.set(best.m.id, f); LIB.matched++; }
+// Only accept whole tokens. Ambiguous model names require a brand.
+const candidates = new Map();
+for (const m of MODELS) {
+  const full = m.brand+' '+m.model;
+  for (const name of [full,m.model,...(rules.aliases[full] || [])]) {
+    const key = norm(name);
+    if (key.length>2) candidates.set(key,candidates.has(key) && candidates.get(key)!==m ? null : m);
+  }
+}
+function identify(filename) {
+  const parts = filename.replace(/\.[^.]+$/,'').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  let best=null, length=0;
+  for (let i=0;i<parts.length;i++) {
+    let key='';
+    for (let j=i;j<parts.length;j++) {
+      key+=parts[j];
+      if (!candidates.has(key)) continue;
+      const m=candidates.get(key);
+      if (key.length>length) { best=m; length=key.length; }
+      else if (key.length===length && best!==m) best=null;
     }
+  }
+  return best;
+}
+function matchLibrary() {
+  LIB.byModel.clear();
+  LIB.files.forEach((f,index)=>{
+    f.index=index;
+    f.hit=identify(f.name);
+    if (!f.hit) return;
+    const id=f.hit.id;
+    if (!LIB.byModel.has(id)) LIB.byModel.set(id,[]);
+    LIB.byModel.get(id).push(f);
   });
-  MODELS.forEach(m => { m.local = LIB.byModel.get(m.id) || null; });
+  LIB.matched=LIB.byModel.size;
+  MODELS.forEach(m=>{
+    m.packages=LIB.byModel.get(m.id)||[];
+    m.local=m.packages[0]||null;
+  });
 }
 
 /* ────────── 搜索 ────────── */
@@ -273,7 +256,7 @@ function compute() {
   if (S.onlyLocal) list = list.filter(m => m.local);
   if (S.direct === 'exact')  list = list.filter(m => isExact(m));
   if (S.direct === 'search') list = list.filter(m => !isExact(m));
-  // "全部"时让精确直达排在前面（稳定排序，保留二级 sort 规则）
+  // "全部"时让型号页排在前面（稳定排序，保留二级 sort 规则）
   if (S.direct === 'all') list = list.slice().sort((a, b) => (isExact(b) ? 1 : 0) - (isExact(a) ? 1 : 0));
 
   if (S.sort === 'year-desc') list.sort((a, b) => b.year - a.year || a.model.localeCompare(b.model));
@@ -412,6 +395,25 @@ function highlight(text) {
     .join('');
 }
 
+const setupTips = {
+  laser: '激光打印先试印一页文字。若纸张大小不匹配，请核对纸盒、驱动和文档中的纸型。',
+  inkjet: '喷墨打印出现断线时，先按厂商说明打印喷嘴检查图样。照片偏色时核对介质类型和打印质量。',
+  thermal: '标签或票据打印请核对纸宽、纸高和间隙。先试打一张，检查方向与条码是否完整。',
+  dotmatrix: '针式打印请核对连续纸或单页进纸方式。套打前用普通纸测试页长、起印位置和边距。',
+  wideformat: '大幅面输出先核对卷纸宽度、旋转方向和缩放比例。工程图请用已知尺寸检查实际比例。',
+  solidink: '固体墨设备请核对介质类型和色彩设置，先打印一张小范围色样。'
+};
+function showGuide(m) {
+  $('#guideTitle').textContent=m ? m.brand+' '+m.model : '打印机安装指南';
+  const advice=$('#deviceAdvice');
+  advice.hidden=!m;
+  advice.textContent=m ? [
+    setupTips[m.type],
+    m.func==='mfp' ? '一体机需要扫描时，留意独立扫描驱动或完整功能包。' : '',
+    m.color==='mono' ? '此机型在目录中标记为黑白打印。' : '需要彩印时请检查是否选择了灰度模式。'
+  ].filter(Boolean).join(' ') : '';
+  $('#guide').showModal();
+}
 function cardHTML(m) {
   const ready = !!m.local;
   return `<article class="card" data-id="${m.id}" data-url="${esc(modelUrl(m))}" title="点击打开 ${esc(m.brand)} ${esc(m.model)} 驱动页" tabindex="0">
@@ -421,7 +423,7 @@ function cardHTML(m) {
       ${illustration(m)}
     </div>
     <div class="card-body">
-      ${isExact(m) ? `<span class="tag-exact"><i></i>精确直达</span>` : ''}
+      ${isExact(m) ? `<span class="tag-exact"><i></i>型号页</span>` : ''}
       <h3 class="card-model">${highlight(m.model)}</h3>
       ${m.seriesLabel ? `<p class="card-series">${esc(m.seriesLabel)}</p>` : ''}
       <div class="card-tags">
@@ -432,13 +434,14 @@ function cardHTML(m) {
       </div>
       <div class="card-foot">
         <span class="card-year">${m.year}</span>
+        <button class="link-btn setup-help" data-act="guide" data-id="${m.id}" aria-label="${esc(m.model)} 安装建议">指南</button>
         <button class="mini-btn" data-act="copy" data-id="${m.id}" title="复制型号">
           <svg viewBox="0 0 24 24" class="ic"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h8"/></svg>
         </button>
         <button class="dl ${ready ? 'ready' : ''}" data-act="${ready ? 'dl' : 'official'}" data-id="${m.id}">
           ${ready
-            ? `<svg viewBox="0 0 24 24" class="ic"><path d="M12 4v11m0 0 4-4m-4 4-4-4"/><path d="M5 19h14"/></svg><span>下载</span>`
-            : `<svg viewBox="0 0 24 24" class="ic"><path d="M14 4h6v6h-6z"/><path d="M18 12v7a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5"/></svg><span>驱动页</span>`}
+            ? `<svg viewBox="0 0 24 24" class="ic"><path d="M12 4v11m0 0 4-4m-4 4-4-4"/><path d="M5 19h14"/></svg><span>${m.packages.length>1?'选版本':'下载'}</span>`
+            : `<svg viewBox="0 0 24 24" class="ic"><path d="M14 4h6v6h-6z"/><path d="M18 12v7a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5"/></svg><span>${destination(m)}</span>`}
         </button>
       </div>
     </div>
@@ -467,18 +470,18 @@ function render() {
   }
   empty.hidden = true; grid.hidden = false;
 
-  // 分两组渲染：精确直达在前，搜索直达在后，各带分类标题
+  // 分两组渲染：型号页在前，支持与搜索在后，各带分类标题
   const exactSlice = slice.filter(m => isExact(m));
   const searchSlice = slice.filter(m => !isExact(m));
   const head = (cls, dot, title, count) =>
     `<div class="group-head ${cls}"><i class="gh-dot" style="--gh:${dot}"></i><h2>${title}</h2><span class="gh-count">${count} 款</span></div>`;
   let html = '';
   if (exactSlice.length) {
-    html += head('gh-exact', 'var(--accent)', '精确直达 · 官方型号页', exactTotal);
+    html += head('gh-exact', 'var(--accent)', '型号页 · 请核对地区和版本', exactTotal);
     html += `<div class="grid">${exactSlice.map(cardHTML).join('')}</div>`;
   }
   if (searchSlice.length) {
-    html += head('gh-search', 'var(--line-2)', '搜索直达 · 型号搜索页', searchTotal);
+    html += head('gh-search', 'var(--line-2)', '品牌支持与搜索', searchTotal);
     html += `<div class="grid">${searchSlice.map(cardHTML).join('')}</div>`;
   }
   grid.innerHTML = html;
@@ -517,8 +520,8 @@ function buildFilters() {
   mk('#eraList',   ERAS.map(e => [e.id, e.label]), 'era');
   mk('#directList', [
     ['all', '全部'],
-    ['exact', `精确直达 ${MODELS.filter(m => isExact(m)).length}`],
-    ['search', `搜索直达 ${MODELS.length - MODELS.filter(m => isExact(m)).length}`]
+    ['exact', `型号页 ${MODELS.filter(m => isExact(m)).length}`],
+    ['search', `支持与搜索 ${MODELS.length - MODELS.filter(m => isExact(m)).length}`]
   ], 'direct');
 
   const q = ['LaserJet 1020', 'PIXMA G3020', 'L3251', 'M227', '惠普 激光', '施乐 一体机'];
@@ -537,6 +540,7 @@ function paintFilters() {
 /* ────────── 动作：下载 / 官方页 ────────── */
 function doDownload(id) {
   const m = MODELS.find(x => x.id === id); if (!m) return;
+  if (m.packages.length>1) { openLib(m); return; }
   const f = m.local;
   if (!f) { doOfficial(id); return; }
   const btn = document.querySelector(`.dl[data-id="${id}"]`);
@@ -555,7 +559,7 @@ function doDownload(id) {
       if (btn) {
         btn.classList.remove('is-loading');
         btn.classList.add('is-done');
-        btn.innerHTML = `<svg viewBox="0 0 24 24" class="ic"><path d="M5 12l4 4 10-10"/></svg><span>已下载</span>`;
+        btn.innerHTML = `<svg viewBox="0 0 24 24" class="ic"><path d="M5 12l4 4 10-10"/></svg><span>已请求</span>`;
         setTimeout(() => { btn.classList.remove('is-done'); render(); }, 2200);
       }
     } catch (e) {
@@ -568,7 +572,7 @@ function doDownload(id) {
 function doOfficial(id) {
   const m = MODELS.find(x => x.id === id); if (!m) return;
   const u = modelUrl(m);
-  if (u) { window.open(u, '_blank', 'noopener'); toast(`已打开 ${m.brand} ${m.model} 驱动页`); }
+  if (u) { window.open(u, '_blank', 'noopener'); toast(`已请求打开 ${m.brand} ${destination(m)}`); }
   else toast('该品牌暂未收录官方地址');
 }
 
@@ -580,21 +584,22 @@ function toast(msg) {
 }
 
 /* ────────── 驱动库面板 ────────── */
-function openLib(){ renderLib(); $('#libDrawer').hidden = false; $('#libScrim').hidden = false; }
+function openLib(m){ renderLib(m?.packages ? m : null); $('#libDrawer').hidden = false; $('#libScrim').hidden = false; }
 function closeLib(){ $('#libDrawer').hidden = true; $('#libScrim').hidden = true; }
-function renderLib() {
-  $('#libSummary').innerHTML = LIB.files.length
-    ? `已索引 <b>${LIB.files.length}</b> 个文件，自动匹配到 <b>${LIB.matched}</b> 款机型。`
-    : (LIB.source ? '没有匹配到可识别的安装包。' : '');
-  $('#libList').innerHTML = LIB.files.slice(0, 300).map(f => {
-    const n = norm(f.name.replace(/\.(exe|zip|rar|7z|msi|cab|dmg|pkg)$/i, ''));
-    const hit = MODELS.find(m => n.includes(norm(m.brand + m.model)) || n.includes(norm(m.model)));
+function renderLib(m=null) {
+  const files=m ? m.packages : LIB.files;
+  $('#libSummary').textContent=m ? m.brand+' '+m.model+' 有 '+files.length+' 个安装包，请按路径选择' :
+    '已索引 '+files.length+' 个安装包，匹配 '+LIB.matched+' 款机型';
+  $('#allFiles').hidden=!m;
+  $('#libList').innerHTML = files.map(f => {
+    const hit=f.hit;
     return `<div class="lib-item ${hit ? 'ok' : ''}">
       <span class="li-l">
         <span class="li-t">${esc(f.name)}</span>
+        <span class="file-path">${f.file?'临时导入':'本地索引'} · ${esc(f.rel||f.href)}</span>
         <span class="li-s">${hit ? esc(hit.brand + ' ' + hit.model) : '未匹配 · 建议文件名包含型号'} · ${(f.size / 1048576).toFixed(1)} MB</span>
       </span>
-      <button class="li-a" data-file="${esc(f.name)}">下载</button>
+      <button class="li-a" data-file="${f.index}">下载</button>
     </div>`;
   }).join('');
   $('#libCount').textContent = LIB.matched;
@@ -606,7 +611,7 @@ function updateStat() {
   $('#statBrands').textContent = BRAND_ORDER.length;
   $('#statLocal').textContent = LIB.matched;
   const exportBtn = $('#btnExportList');
-  if (exportBtn) exportBtn.title = `导出全部 ${MODELS.length} 款机型的官方驱动页清单（CSV）`;
+  if (exportBtn) exportBtn.title = `导出全部 ${MODELS.length} 款机型的驱动入口清单（CSV）`;
 }
 
 /* ────────── 事件 ────────── */
@@ -663,6 +668,7 @@ function boot() {
       e.stopPropagation();
       const a = btn.dataset.act, id = +btn.dataset.id;
       if (a === 'dl')      doDownload(id);
+      else if (a === 'guide') showGuide(MODELS.find(m=>m.id===id));
       else if (a === 'copy') {
         const m = MODELS.find(x => x.id === id);
         navigator.clipboard?.writeText(m.model).then(() => {
@@ -677,9 +683,11 @@ function boot() {
     if (card) doOfficial(+card.dataset.id);
   });
   grid.addEventListener('keydown', e => {
-    if (e.key === 'Enter') { const c = e.target.closest('.card'); if (c) doOfficial(+c.dataset.id); }
+    if (e.key === 'Enter' && e.target.matches('.card')) { const c = e.target.closest('.card'); if (c) doOfficial(+c.dataset.id); }
   });
 
+  $('#allFiles').onclick=()=>renderLib();
+  $('#guideBtn').onclick=()=>showGuide();
   $('#btnLibrary').onclick = openLib;
   $('#libScrim').addEventListener('click', closeLib);
   $('#libDrawer').addEventListener('click', e => {
@@ -688,7 +696,7 @@ function boot() {
   });
   $('#btnPickDir').onclick = () => $('#dirInput').click();
   $('#btnExportList').onclick = () => {
-    const header = ['品牌', '系列', '型号', '类型', '色彩', '功能', '定位', '年份', '官方驱动页'];
+    const header = ['品牌', '系列', '型号', '类型', '色彩', '功能', '定位', '年份', '驱动入口'];
     const rows = MODELS.map(m => [
       m.brand, m.seriesLabel, m.model, TYPE_LABEL[m.type] || m.type,
       COLOR_LABEL[m.color], FUNC_LABEL[m.func], LEVEL_LABEL[m.level], m.year, modelUrl(m)
@@ -703,12 +711,12 @@ function boot() {
     toast(`✓ 已导出 ${MODELS.length} 款型号清单`);
   };
   $('#dirInput').addEventListener('change', e => {
-    ingestRuntime(e.target.files); renderLib(); compute(); render();
-    toast(`已导入 ${LIB.files.length} 个文件，匹配 ${LIB.matched} 款机型`);
+    ingestRuntime(e.target.files); e.target.value=''; renderLib(); compute(); render();
+    toast(`库中共 ${LIB.files.length} 个安装包，匹配 ${LIB.matched} 款机型`);
   });
   $('#libList').addEventListener('click', e => {
     const b = e.target.closest('[data-file]'); if (!b) return;
-    const f = LIB.files.find(x => x.name === b.dataset.file); if (!f) return;
+    const f = LIB.files[Number(b.dataset.file)]; if (!f) return;
     try {
       const url = f.file ? URL.createObjectURL(f.file) : f.href;
       const a = document.createElement('a'); a.href = url; a.download = f.name;
@@ -740,6 +748,7 @@ function boot() {
   }
 
   document.addEventListener('keydown', e => {
+    if ($('#guide').open) return;
     if (e.key === '/' && document.activeElement !== $('#q')) { e.preventDefault(); $('#q').focus(); }
     if (e.key === 'Escape') { closeLib(); }
   });

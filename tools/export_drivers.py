@@ -1,15 +1,4 @@
-# -*- coding: utf-8 -*-
-"""
-导出全部机型的「官方驱动下载清单」：
-  - 全部型号驱动清单.csv   （可导入迅雷/IDM 等批量下载工具）
-  - 全部型号驱动清单.html  （可点击、可搜索的浏览器清单）
-
-为什么不做「自动下载全部驱动」？
-  1. 体积：上千款 × 平均 100MB+，总量 50~150GB，且企业复合机单个可到 1GB+；
-  2. 直链：厂商不提供稳定直链，CDN 动态带 token，需逐款在官网点「下载」才拿得到真实地址；
-  3. 安全/合规：批量抓取易下到错误或带毒的包，也违反部分厂商条款。
-所以本工具把「官方深链清单」导出给你，你可以按需点击、或用下载工具批量导入。
-"""
+"""导出 DrivePage 机型目录及支持页或搜索入口。"""
 import os, re, csv
 from urllib.parse import quote
 
@@ -39,48 +28,20 @@ def visible_series(series, model):
     return series if series and norm(series) not in norm(model) else ""
 
 
-HP_ID_MAP = {
-    "LaserJet P1007": "https://support.hp.com/cn-zh/drivers/hp-laserjet-p1007-printer/3435678",
-    "LaserJet 1020": "https://support.hp.com/cn-zh/drivers/hp-laserjet-1020-printer-series/439423",
-    "LaserJet P1102": "https://support.hp.com/cn-zh/drivers/hp-laserjet-pro-p1102-printer-series/4110394",
-    "LaserJet P1102w": "https://support.hp.com/cn-zh/drivers/hp-laserjet-pro-p1102-printer-series/4110394",
-}
+import json
+from pathlib import Path
 
+RULES = json.loads(Path(DATA).read_text(encoding='utf8').split('window.DRIVER_RULES = ',1)[1].strip().rstrip(';'))
 
 def model_url(brand, model):
-    q = quote(model)
-    code = norm(model)
-    table = {
-        "Brother": "https://support.brother.com/g/b/downloadtop.aspx?c=us&lang=en&prod={}_us".format(code),
-        "HP": HP_ID_MAP.get(model, "https://support.hp.com/cn-zh/drivers/printers?q=" + q),
-        "Canon": "https://www.usa.canon.com/support/search?query=" + q,
-        "Epson": "https://epson.com/Support/SearchResults?query=" + q,
-        "Lexmark": "https://www.lexmark.com/en_us/support.html?q=" + q,
-        "Xerox": "https://www.support.xerox.com/en-us/support?q=" + q,
-        "Ricoh": "https://www.ricoh-usa.com/Support-Downloads?q=" + q,
-        "Kyocera": "https://www.kyoceradocumentsolutions.us/us/support.html?q=" + q,
-        "Konica Minolta": "https://www.konicaminoltaus.com/us/support?q=" + q,
-        "Sharp": "https://www.sharpusa.com/ForBusiness/DocumentSystems/Support?q=" + q,
-        "OKI": "https://my.okidata.com/?q=" + q,
-        "Samsung": "https://www.samsung.com/us/support/?q=" + q,
-        "Dell": "https://www.dell.com/support/search/en-us#q=" + q,
-        "Lenovo": "https://newsupport.lenovo.com.cn/driveList.html?fromsource=driveList&selname=" + q,
-        "Pantum": "https://www.pantum.com/support/downloads/?q=" + q,
-        "Fujifilm": "https://www.bing.com/search?q=" + quote("富士施乐 " + model + " 驱动下载"),
-        "Toshiba": "https://www.toshibatec.com/support/?q=" + q,
-        "Zebra": "https://www.zebra.com/us/en/support-downloads.html?q=" + q,
-        "TSC": "https://www.tscprinters.com/EN/support?q=" + q,
-        "Gprinter": "http://www.gprinter.com.cn/service/download?q=" + q,
-        "Deli": "https://www.deliworld.com/service/download?q=" + q,
-        "Star": "https://www.starmicronics.com/support?q=" + q,
-        "Dascom": "https://www.bing.com/search?q=" + quote("得实 " + model + " 驱动下载"),
-        "Jolimark": "https://www.bing.com/search?q=" + quote("映美 " + model + " 驱动下载"),
-        "SNBC": "https://www.bing.com/search?q=" + quote("新北洋 " + model + " 驱动下载"),
-        "HPRT": "https://www.bing.com/search?q=" + quote("汉印 " + model + " 驱动下载"),
-        "Xprinter": "https://www.bing.com/search?q=" + quote("芯烨 " + model + " 驱动下载"),
-        "Argox": "https://www.bing.com/search?q=" + quote("立象 " + model + " 驱动下载"),
-    }
-    return table.get(brand)
+    if brand == "HP" and model in RULES["hp"]:
+        return RULES["hp"][model]
+    bing = 'https://www.bing.com/search?q='
+    tpl = RULES['urls'].get(brand, bing + brand + ' {model} 驱动下载')
+    if tpl.startswith(bing):
+        return bing + quote(tpl[len(bing):].replace('{model}',model),safe="!~*'()")
+    return tpl.format(model=quote(model,safe="!~*'()"),code=norm(model),
+                      slug=re.sub(r'\s+', '-', model.lower()))
 
 
 def load_models():
@@ -105,7 +66,7 @@ def main():
             "品牌": brand, "系列": visible_series(series, model),
             "型号": model, "类型": TYPE_CN.get(typ, typ), "色彩": COLOR_CN.get(color, color),
             "功能": FUNC_CN.get(func, func), "定位": LEVEL_CN.get(level, level),
-            "年份": year, "官方驱动页": url,
+            "年份": year, "驱动入口": url,
         })
 
     # ── CSV ──
@@ -121,8 +82,8 @@ def main():
         trs.append(
             '<tr data-k="{k}"><td>{b}</td><td><a href="{u}" target="_blank">{m}</a></td>'
             '<td>{t}</td><td>{l}</td><td>{y}</td></tr>'.format(
-                k=(r["品牌"] + r["型号"]).lower(),
-                b=r["品牌"], m=r["型号"], u=r["官方驱动页"],
+                k=(r["品牌"] + r["型号"] + BRAND_CN.get(r["品牌"],"")).lower(),
+                b=r["品牌"], m=r["型号"], u=r["驱动入口"],
                 t=r["类型"], l=r["定位"], y=r["年份"])
         )
     html = """<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
@@ -145,12 +106,12 @@ a{color:#c2410c;text-decoration:none} a:hover{text-decoration:underline}
 .count{font-size:13px;color:#52525b;margin-bottom:8px} .count b{color:#18181b}
 </style></head><body><div class="wrap">
 <h1>打印机驱动下载清单</h1>
-<p class="sub">全部 __TOTAL__ 款机型 · 点击型号直达对应官方驱动页</p>
+<p class="sub">全部 __TOTAL__ 款机型 · 点击型号打开支持页或搜索结果</p>
 <input class="search" id="q" placeholder="输入型号 / 品牌，如 1020、L3251、惠普、兄弟 …">
 <p class="count">共 <b>__TOTAL__</b> 款</p>
 <table><thead><tr><th>品牌</th><th>型号</th><th>类型</th><th>定位</th><th>年份</th></tr></thead>
 <tbody>__TRS__</tbody></table>
-<p class="tip">说明：本清单为「官方驱动页深链」，点击直达各品牌该型号的支持页。<br>
+<p class="tip">说明：部分链接打开第三方搜索，下载前请核对厂商和型号。<br>
 为什么不是直链？厂商（HP/佳能/爱普生/兄弟…）均不提供稳定直链——CDN 地址动态带 token、
 版本一更新即失效，无法批量预置。需要离线直下时，把官网下载到的安装包放进 <code>drivers</code>
 目录并运行 <code>tools\\索引本地驱动.bat</code>，应用内即变「一键直接下载」。</p>

@@ -5,9 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" data-page-node-id="r9watcKVPAfn0JsjvfsPPZ">
 <title>DrivePage · Printer Driver Search</title>
 <link rel="icon" href="assets/app.ico" data-page-node-id="DGdXnFd1REtLIe2LLMqbwG">
-<link rel="preconnect" href="https://fonts.googleapis.com" data-page-node-id="lllJlUPFat6dSbWYUoNgy1">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin data-page-node-id="nrPJUoBHAwusf3lMe0tJvB">
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" data-page-node-id="Njs4ulJfORq8uU9BHXYNgn">
 <link rel="stylesheet" href="assets/styles.css" data-page-node-id="PNUQbMLqGtd6alLZqDebUV">
 </head>
 <body data-page-node-id="ZT5xSaHmsOtHIVNWbInLz0">
@@ -26,6 +23,7 @@
     </a>
 
     <div class="topbar-actions" data-page-node-id="5G6uOhMq1GSIs7VqozGvfK">
+      <button class="btn btn-ghost" id="guideBtn">安装指南</button>
       <button class="btn btn-ghost" id="btnLibrary" title="本地驱动库（导入 / 索引安装包）" data-page-node-id="WmMgxrc45Zm9O0fBn6USle">
         <svg viewBox="0 0 24 24" class="ic" data-page-node-id="g6ieDZTq5qny5j7PEHwxmB"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" data-page-node-id="BBzV3d1kYX6FBU5KsNRtAs"/></svg>
         <span data-page-node-id="UScVDwaKpkafw4gQnptHTu">驱动库</span>
@@ -50,7 +48,7 @@
   <div class="wrap" data-page-node-id="z7kmv1I4oWHwpUsw2Ar2yy">
     <div class="hero-copy" data-page-node-id="QnDKXD2BlMzI73NgXxj5ja">
       <p class="eyebrow" data-page-node-id="F2Pwj3x1F3XavupMdIJb5r">2000 — 2025 · 消费级 / 商用级 / 企业级</p>
-      <h1 class="hero-title" data-page-node-id="OEEraJOs13YQsjFzm83ndr">搜型号，直接拿驱动</h1>
+      <h1 class="hero-title" data-page-node-id="OEEraJOs13YQsjFzm83ndr">查型号，选对打印驱动</h1>
     </div>
 
     <div class="searchbox" id="searchbox" data-page-node-id="Fq1ag8malExxE4mCPfOuol">
@@ -171,14 +169,15 @@
     <div class="dropzone" id="dropzone" data-page-node-id="EkiGB1B8RcvQZSsIJIRAtr">
       <svg viewBox="0 0 24 24" class="ic dz-ic" data-page-node-id="Hc0i80boEzmteIPiBayPDC"><path d="M12 16V4m0 0L8 8m4-4 4 4" data-page-node-id="jzeL1fAVeE6aSJE0Ijzcae"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" data-page-node-id="ma0F636KQYxs5UPVn441k2"/></svg>
       <p class="dz-title" data-page-node-id="Hgdf4C0yQIRrHrb5lRJ9FR">选择驱动所在文件夹</p>
-      <p class="dz-sub" data-page-node-id="8EzTNbWm8gz35liW9HTgU4">支持 exe / zip / rar / 7z / msi，按文件名自动匹配机型</p>
+      <p class="dz-sub" data-page-node-id="8EzTNbWm8gz35liW9HTgU4">仅匹配安装包。保留本地索引，替换上次临时导入。</p>
       <button class="btn btn-solid" id="btnPickDir" data-page-node-id="5OQ78BwrwflnIiMENX28pO">选择文件夹</button>
     </div>
     <div class="lib-summary" id="libSummary" data-page-node-id="qoNDZx0EuhtNl4W4hdVqvU"></div>
+    <button class="link-btn" id="allFiles" hidden>查看全部安装包</button>
     <div class="lib-list" id="libList" data-page-node-id="1LDSz95g8blhEyFzf0BgFq"></div>
   </div>
   <div class="drawer-foot" data-page-node-id="mMicajiH8LcoOlICoSt6UC">
-    <button class="link-btn" id="btnExportList" title="导出全部机型的官方驱动页清单（CSV）" data-page-node-id="UTf5SESbDeSZo54b1JT4Pu">导出全部型号清单</button>
+    <button class="link-btn" id="btnExportList" title="导出全部机型的驱动入口清单（CSV）" data-page-node-id="UTf5SESbDeSZo54b1JT4Pu">导出全部型号清单</button>
     <button class="link-btn" data-close-lib data-page-node-id="6clTbhh46cf0dimCMzuBTi">关闭面板</button>
   </div>
 </aside>
@@ -190,5 +189,18 @@
 <script src="assets/data.js"></script>
 <script src="assets/local-drivers.js" onerror="void 0"></script>
 <script src="assets/app.js"></script>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <form method="dialog"><button class="btn btn-ghost">关闭</button></form>
+  <h2 id="guideTitle">打印机安装指南</h2>
+  <p id="deviceAdvice" hidden></p>
+  <h3>先核对型号和电脑</h3>
+  <p>看机身铭牌，记下完整型号。比如 P1102 和 P1102w 要分开查。页面插图只表示设备类型。在 Windows 设置里搜索「系统信息」，核对 Windows 版本和系统类型。</p>
+  <h3>选择下载入口</h3>
+  <p>有本地包时，点「下载」或「选版本」，核对文件夹和文件名。未入库时，先复制型号，再进入品牌支持页查找。「必应搜索」会打开第三方搜索，请核对厂商域名、地区和支持系统。</p>
+  <h3>按连接方式安装</h3>
+  <p>USB 连接按厂商安装向导提示插线。网络打印机先确认电脑能访问设备所在网络，再在「打印机和扫描仪」中添加设备。搜不到时，查看打印机网络报告，用其中的 IP 地址尝试手动添加。</p>
+  <h3>安装后检查</h3>
+  <p>在打印机属性中打印测试页。能打印但不能扫描时，检查厂商是否单独提供扫描组件。若任务一直排队，先核对选中的打印机、脱机状态和端口地址。</p>
+</dialog>
 </body>
 </html>

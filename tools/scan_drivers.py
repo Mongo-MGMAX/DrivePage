@@ -14,9 +14,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DRIVERS = os.path.join(ROOT, "drivers")
 DATA = os.path.join(ROOT, "assets", "data.js")
 OUT = os.path.join(ROOT, "assets", "local-drivers.js")
-EXTS = (".exe", ".zip", ".rar", ".7z", ".msi", ".cab", ".dmg", ".pkg", ".bin")
-
-
+from export_drivers import RULES
+EXTS = tuple('.'+ext for ext in RULES['extensions'])
 def norm(s):
     return re.sub(r"[\s\-_./\\()（）\[\]+,，]", "", str(s)).lower()
 
@@ -57,12 +56,14 @@ def main():
     for brand, model in models:
         cands.append(norm(brand + model))
         cands.append(norm(model))
+        cands.extend(norm(x) for x in RULES['aliases'].get(brand+' '+model, []))
     cands = sorted(set(c for c in cands if len(c) > 2), key=len, reverse=True)
 
     entries, matched, unmatched = [], 0, []
     for name, rel, size in files:
-        n = norm(re.sub(r"\.(exe|zip|rar|7z|msi|cab|dmg|pkg|bin)$", "", name, flags=re.I))
-        hit = next((c for c in cands if c in n), None)
+        parts = re.findall('[a-z0-9]+', os.path.splitext(name)[0].lower())
+        tokens = {''.join(parts[i:j]) for i in range(len(parts)) for j in range(i+1,len(parts)+1)}
+        hit = next((c for c in cands if c in tokens), None)
         entries.append({"file": name, "rel": rel.replace("\\", "/"), "size": size, "model": hit or ""})
         if hit:
             matched += 1
